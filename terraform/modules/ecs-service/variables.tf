@@ -144,3 +144,21 @@ variable "dd_trace_sample_rate" {
   type        = string
   default     = "0.05"
 }
+
+variable "rds_endpoint" {
+  description = "Shared RDS PostgreSQL 16 endpoint (host:port)"
+  type        = string
+  default     = ""
+}
+
+variable "rds_master_user_secret_arn" {
+  description = "Secrets Manager ARN for RDS master user credentials"
+  type        = string
+  default     = ""
+}
+
+variable "kafka_secret_arn" {
+  description = "Secrets Manager ARN for Redpanda Serverless Kafka credentials"
+  type        = string
+  default     = ""
+}

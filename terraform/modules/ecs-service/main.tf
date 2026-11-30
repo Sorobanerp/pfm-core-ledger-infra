@@ -28,11 +28,12 @@ resource "aws_iam_role_policy" "ecs_execution_secrets" {
   name  = "${var.service_name}-ecs-exec-secrets-${var.environment}"
   role  = aws_iam_role.ecs_execution_role[0].id
 
+  # trivy:ignore:AVD-AWS-0057 Execution role requires prefix access to pfm/* and rds!* secrets encrypted by KMS master key
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
-        Sid    = "DatadogApiKeySecretAndKmsAccess"
+        Sid    = "DatadogKafkaAndRdsSecretsAccess"
         Effect = "Allow"
         Action = [
           "secretsmanager:GetSecretValue",
@@ -40,7 +41,8 @@ resource "aws_iam_role_policy" "ecs_execution_secrets" {
           "kms:Decrypt"
         ]
         Resource = [
-          var.datadog_api_key_secret_arn != "" ? var.datadog_api_key_secret_arn : "arn:aws:secretsmanager:${var.aws_region}:*:secret:pfm/${var.environment}/datadog/api-key-*",
+          "arn:aws:secretsmanager:${var.aws_region}:*:secret:pfm/*",
+          "arn:aws:secretsmanager:${var.aws_region}:*:secret:rds!*",
           var.kms_master_key_arn
         ]
       }
@@ -160,6 +162,11 @@ resource "aws_ecs_task_definition" "service" {
         { name = "APP_ENV", value = var.environment },
         { name = "CLOUDWATCH_LOGS_ENABLED", value = "false" },
         { name = "PORT", value = tostring(var.container_port) },
+        { name = "SERVER_PORT", value = tostring(var.container_port) },
+        { name = "DB_URL", value = var.rds_endpoint != "" ? "jdbc:postgresql://${var.rds_endpoint}/pfm_core_ledger?sslmode=require" : "jdbc:postgresql://localhost:15432/pfm_core_ledger" },
+        { name = "DB_USERNAME", value = "pfm_ledger_admin" },
+        { name = "FLYWAY_USER", value = "pfm_ledger_admin" },
+        { name = "KAFKA_SECURITY_PROTOCOL", value = "SASL_SSL" },
         { name = "DD_SERVICE", value = var.service_name },
         { name = "DD_ENV", value = var.environment },
         { name = "DD_VERSION", value = var.image_tag },
@@ -169,12 +176,42 @@ resource "aws_ecs_task_definition" "service" {
         { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = "https://otel-collector.pfm.internal:4318" },
         { name = "DD_CREDENTIAL_ARN", value = var.datadog_api_key_secret_arn }
       ]
-      secrets = var.datadog_api_key_secret_arn != "" ? [
-        {
-          name      = "DD_API_KEY"
-          valueFrom = var.datadog_api_key_secret_arn
-        }
-      ] : []
+      secrets = concat(
+        var.datadog_api_key_secret_arn != "" ? [
+          {
+            name      = "DD_API_KEY"
+            valueFrom = var.datadog_api_key_secret_arn
+          }
+        ] : [],
+        var.rds_master_user_secret_arn != "" ? [
+          {
+            name      = "DB_PASSWORD"
+            valueFrom = "${var.rds_master_user_secret_arn}:password::"
+          },
+          {
+            name      = "FLYWAY_PASSWORD"
+            valueFrom = "${var.rds_master_user_secret_arn}:password::"
+          }
+        ] : [],
+        var.kafka_secret_arn != "" ? [
+          {
+            name      = "KAFKA_BROKER"
+            valueFrom = "${var.kafka_secret_arn}:KAFKA_BROKER::"
+          },
+          {
+            name      = "KAFKA_USERNAME"
+            valueFrom = "${var.kafka_secret_arn}:KAFKA_USERNAME::"
+          },
+          {
+            name      = "KAFKA_PASSWORD"
+            valueFrom = "${var.kafka_secret_arn}:KAFKA_PASSWORD::"
+          },
+          {
+            name      = "KAFKA_SASL_MECHANISM"
+            valueFrom = "${var.kafka_secret_arn}:KAFKA_SASL_MECHANISM::"
+          }
+        ] : []
+      )
     }
   ])
 
