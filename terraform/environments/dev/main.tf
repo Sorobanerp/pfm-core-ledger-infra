@@ -27,7 +27,7 @@ locals {
   kafka_secret_arn            = try(data.terraform_remote_state.shared.outputs.kafka_secret_arn, "")
   statements_bucket_name      = try(data.terraform_remote_state.shared.outputs.s3_statements_bucket, "pfm-statements-encrypted-${var.environment}")
   statements_bucket_arn       = try(data.terraform_remote_state.shared.outputs.s3_statements_bucket_arn, "arn:aws:s3:::pfm-statements-encrypted-${var.environment}")
-  datadog_api_key_secret_arn  = try(data.terraform_remote_state.shared.outputs.datadog_api_key_secret_arn, "arn:aws:secretsmanager:${var.aws_region}:*:secret:pfm/${var.environment}/datadog/api-key-*")
+  otel_credentials_secret_arn = try(data.terraform_remote_state.shared.outputs.otel_credentials_secret_arn, "")
 }
 
 module "ecs_service" {
@@ -36,8 +36,8 @@ module "ecs_service" {
   aws_region                  = var.aws_region
   compute_engine              = var.compute_engine
   service_name                = "pfm-core-ledger-java"
-  cpu                         = "512"
-  memory                      = "1024"
+  cpu                         = "256"
+  memory                      = "512"
   image_repository            = var.image_repository
   image_tag                   = var.image_tag
   desired_count               = var.desired_count
@@ -56,6 +56,6 @@ module "ecs_service" {
   kafka_secret_arn            = local.kafka_secret_arn
   statements_bucket_name      = local.statements_bucket_name
   statements_bucket_arn       = local.statements_bucket_arn
-  datadog_api_key_secret_arn  = local.datadog_api_key_secret_arn
+  otel_credentials_secret_arn = local.otel_credentials_secret_arn
   dd_trace_sample_rate        = var.dd_trace_sample_rate
 }
