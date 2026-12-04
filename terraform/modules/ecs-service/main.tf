@@ -170,7 +170,7 @@ resource "aws_ecs_task_definition" "service" {
       name              = var.service_name
       image             = "${var.image_repository}:${var.image_tag}"
       essential         = true
-      memoryReservation = 320
+      memoryReservation = 256
       memory            = 384
       portMappings = [
         {
@@ -213,7 +213,7 @@ resource "aws_ecs_task_definition" "service" {
       environment = [
         { name = "APP_ENV", value = var.environment },
         { name = "CLOUDWATCH_LOGS_ENABLED", value = "false" },
-        { name = "JAVA_TOOL_OPTIONS", value = "-XX:+UnlockExperimentalVMOptions -XX:+UseCompactObjectHeaders -XX:MaxRAMPercentage=65.0 -XX:InitialRAMPercentage=35.0 -XX:MaxMetaspaceSize=96m -XX:ReservedCodeCacheSize=48m -XX:+UseG1GC -XX:G1PeriodicGCInterval=15000 -XX:+G1PeriodicGCInvokesConcurrent -XX:NativeMemoryTracking=summary -Djava.security.egd=file:/dev/./urandom" },
+        { name = "JAVA_TOOL_OPTIONS", value = "-XX:+UnlockExperimentalVMOptions -XX:+UseCompactObjectHeaders -XX:MaxRAMPercentage=65.0 -XX:InitialRAMPercentage=35.0 -XX:MaxMetaspaceSize=96m -XX:ReservedCodeCacheSize=48m -XX:+UseG1GC -XX:-ShrinkHeapInSteps -XX:G1PeriodicGCInterval=15000 -XX:+G1PeriodicGCInvokesConcurrent -Djava.security.egd=file:/dev/./urandom" },
         { name = "PORT", value = tostring(var.container_port) },
         { name = "SERVER_PORT", value = tostring(var.container_port) },
         { name = "DB_URL", value = var.rds_endpoint != "" ? "jdbc:postgresql://${var.rds_endpoint}/pfm_core_ledger?sslmode=require" : "jdbc:postgresql://localhost:15432/pfm_core_ledger" },
