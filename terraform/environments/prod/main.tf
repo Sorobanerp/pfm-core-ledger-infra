@@ -36,6 +36,8 @@ module "ecs_service" {
   aws_region                  = var.aws_region
   compute_engine              = var.compute_engine
   service_name                = "pfm-core-ledger-java"
+  cpu                         = "256"
+  memory                      = "512"
   image_repository            = var.image_repository
   image_tag                   = var.image_tag
   desired_count               = var.desired_count
